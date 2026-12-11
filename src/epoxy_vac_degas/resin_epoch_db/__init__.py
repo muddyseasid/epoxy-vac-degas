@@ -7,6 +7,7 @@ from epoxy_vac_degas.resin_epoch_db.contracts import (
     EpochConflictError,
     EpochSnapshot,
     LedgerConfig,
+    MergeDecisionEntry,
     RevocationEntry,
     RollbackOutcome,
 )
@@ -19,6 +20,7 @@ __all__ = [
     "EpochConflictError",
     "EpochSnapshot",
     "LedgerConfig",
+    "MergeDecisionEntry",
     "ResinEpochDbService",
     "RevocationEntry",
     "RollbackOutcome",

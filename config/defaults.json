@@ -10,5 +10,10 @@
   "leak_z_threshold": "3.0",
   "max_pressure_leak_pa": "850.0",
   "default_formulation_rev": "epx-v1",
-  "sqlite_busy_timeout_ms": 5000
+  "sqlite_busy_timeout_ms": 5000,
+  "cross_chamber_merge_enabled": true,
+  "cross_chamber_viscosity_gap_mpas": "800.0",
+  "cross_chamber_viscosity_gap_rel": "0.15",
+  "cross_chamber_default_policy": "auto",
+  "alignment_weight_tolerance": "0.000001"
 }

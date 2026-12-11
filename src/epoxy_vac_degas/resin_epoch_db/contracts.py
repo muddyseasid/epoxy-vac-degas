@@ -82,3 +82,36 @@ class RollbackOutcome:
     rolled_back_epochs: int
     rolled_back_commits: int
     restored_snapshot: EpochSnapshot
+
+
+@dataclass(frozen=True)
+class MergeDecisionEntry:
+    """Persisted evidence for a system-adaptive cross-chamber merge decision."""
+
+    batch_key: str
+    epoch_id: int
+    decision: str
+    policy: str
+    bays: Tuple[str, ...]
+    metrics: Dict[str, object]
+    thresholds: Dict[str, object]
+    homogeneous_groups: Tuple[Tuple[str, ...], ...]
+    reasons: Tuple[str, ...]
+    basis: str
+    created_at_ms: int
+
+    def to_dict(self) -> Dict[str, object]:
+        """JSON-safe ledger projection."""
+        return {
+            "batch_key": self.batch_key,
+            "epoch_id": self.epoch_id,
+            "decision": self.decision,
+            "policy": self.policy,
+            "bays": list(self.bays),
+            "metrics": dict(self.metrics),
+            "thresholds": dict(self.thresholds),
+            "homogeneous_groups": [list(group) for group in self.homogeneous_groups],
+            "reasons": list(self.reasons),
+            "basis": self.basis,
+            "created_at_ms": self.created_at_ms,
+        }

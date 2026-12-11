@@ -15,3 +15,11 @@ PYTHONPATH=src python3 -m pytest -q
 ```
 
 请优先使用仓库自带的 CLI 子命令（如 `demo`/`run`、`bench`、`fuzz`/`fault-replay`）进行终端探测、压测与对抗验证；启动服务时直接沿用 README 里的本地命令，去掉 `docker compose exec -T app`。
+
+多腔并行剧情的一键验收（乱序切批、高粘度腔拆批依据、空托盘补传不入账、重启后与整腔单跑对齐、千盘基线守护）：
+
+```sh
+PYTHONPATH=src python3 -m epoxy_vac_degas line-replay
+```
+
+新增的端到端验收测试位于 `tests/test_multi_cavity_line.py`，已包含在 `unittest discover` 全量测试中。

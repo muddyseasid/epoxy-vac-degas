@@ -83,6 +83,41 @@ class ChamberRecord:
             "mold_temp_c": self.mold_temp_c,
         }
 
+    def to_dict(self) -> dict[str, object]:
+        """Serialize the canonical record to JSON-safe primitives."""
+        return {
+            "chamber_bay": self.chamber_bay,
+            "tray_slot": self.tray_slot,
+            "sensor_id": self.sensor_id,
+            "cycle_ts_ms": int(self.cycle_ts_ms),
+            "shard_id": int(self.shard_id),
+            "formulation_rev": self.formulation_rev,
+            "pressure_pa": str(self.pressure_pa),
+            "viscosity_mpas": str(self.viscosity_mpas),
+            "hardener_ratio": str(self.hardener_ratio),
+            "mold_temp_c": str(self.mold_temp_c),
+            "void_rate_ppm": str(self.void_rate_ppm),
+            "record_digest": self.record_digest,
+        }
+
+    @classmethod
+    def from_dict(cls, raw: dict[str, object]) -> "ChamberRecord":
+        """Reconstruct a canonical record from a persisted JSON payload."""
+        return cls(
+            chamber_bay=str(raw["chamber_bay"]),
+            tray_slot=str(raw["tray_slot"]),
+            sensor_id=str(raw["sensor_id"]),
+            cycle_ts_ms=int(raw["cycle_ts_ms"]),
+            shard_id=int(raw.get("shard_id", 0)),
+            formulation_rev=str(raw.get("formulation_rev", "epx-v1")),
+            pressure_pa=Decimal(str(raw["pressure_pa"])),
+            viscosity_mpas=Decimal(str(raw["viscosity_mpas"])),
+            hardener_ratio=Decimal(str(raw["hardener_ratio"])),
+            mold_temp_c=Decimal(str(raw["mold_temp_c"])),
+            void_rate_ppm=Decimal(str(raw["void_rate_ppm"])),
+            record_digest=str(raw.get("record_digest", "")),
+        )
+
 
 @dataclass(frozen=True)
 class RejectedSample:

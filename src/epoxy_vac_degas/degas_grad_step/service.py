@@ -201,6 +201,15 @@ class DegasGradStepService:
         self._fence_generation += 1
         return wiped
 
+    def adopt_weights(self, weights: VoidRateWeights) -> None:
+        """Adopt a canonical single-run-aligned checkpoint as the active weights.
+
+        Unlike :meth:`rollback_to_epoch` this does not advance the fence generation:
+        the aligned weights are the legitimate booked estimate for the live epoch.
+        """
+        self._clear_staged_buffer()
+        self._weights = weights
+
     def _effective_lr(self, vacuum_stage: int) -> Decimal:
         with localcontext() as ctx:
             ctx.prec = self._config.decimal_precision

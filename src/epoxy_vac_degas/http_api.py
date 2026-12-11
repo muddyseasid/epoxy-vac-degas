@@ -20,10 +20,12 @@ from epoxy_vac_degas.resin_epoch_db.contracts import (
 ROUTE_TABLE: List[Dict[str, str]] = [
     {"method": "GET", "path": "/healthz", "description": "Service liveness and active epoch check"},
     {"method": "GET", "path": "/routes", "description": "List all available HTTP API endpoints"},
-    {"method": "POST", "path": "/api/v1/chambers/commit", "description": "Commit vacuum chamber telemetry micro-batch"},
-    {"method": "GET", "path": "/api/v1/chambers/ledger", "description": "Inspect SQLite WAL ledger, weights, and revocations"},
+    {"method": "POST", "path": "/api/v1/chambers/commit", "description": "Commit vacuum chamber telemetry micro-batch with alignment gate and adaptive merge decision"},
+    {"method": "GET", "path": "/api/v1/chambers/ledger", "description": "Inspect SQLite WAL ledger, weights, merge evidence, commits, and revocations"},
     {"method": "POST", "path": "/api/v1/chambers/rollback", "description": "Atomically roll back to an earlier resin epoch"},
     {"method": "POST", "path": "/api/v1/chambers/parity", "description": "Run six-mode batching and sharding parity verification"},
+    {"method": "GET", "path": "/api/v1/chambers/alignment", "description": "Re-audit live booking against the whole-cavity single-run reference"},
+    {"method": "POST", "path": "/api/v1/chambers/merge-plan", "description": "Dry-run the adaptive cross-chamber viscosity-gap coalescing planner"},
 ]
 
 
@@ -61,6 +63,36 @@ class DegasApiRouter:
                 return (HTTPStatus.OK.value, {"routes": ROUTE_TABLE})
             if verb == "GET" and clean_path == "/api/v1/chambers/ledger":
                 return (HTTPStatus.OK.value, self._pipeline.get_ledger_state())
+            if verb == "GET" and clean_path == "/api/v1/chambers/alignment":
+                return (HTTPStatus.OK.value, self._pipeline.get_alignment_audit())
+            if verb == "POST" and clean_path == "/api/v1/chambers/merge-plan":
+                payload = self._parse_json_body(body_bytes)
+                raw_samples = payload.get("samples")
+                if not isinstance(raw_samples, list):
+                    return (
+                        HTTPStatus.BAD_REQUEST.value,
+                        {"error": "samples must be a list of chamber telemetry objects"},
+                    )
+                plan_samples = [parse_sample_dict(item) for item in raw_samples]
+                plan_result = self._pipeline.plan_cross_chamber_merge(
+                    samples=plan_samples,
+                    merge_policy=(
+                        str(payload["merge_policy"])
+                        if payload.get("merge_policy") is not None
+                        else None
+                    ),
+                    viscosity_gap_abs_mpas=(
+                        payload["viscosity_gap_abs_mpas"]
+                        if payload.get("viscosity_gap_abs_mpas") is not None
+                        else None
+                    ),
+                    viscosity_gap_rel=(
+                        payload["viscosity_gap_rel"]
+                        if payload.get("viscosity_gap_rel") is not None
+                        else None
+                    ),
+                )
+                return (HTTPStatus.OK.value, plan_result)
             if verb == "POST" and clean_path == "/api/v1/chambers/commit":
                 payload = self._parse_json_body(body_bytes)
                 batch_key = str(payload.get("batch_key", "")).strip()
@@ -70,10 +102,10 @@ class DegasApiRouter:
                         {"error": "batch_key is required"},
                     )
                 raw_samples = payload.get("samples")
-                if not isinstance(raw_samples, list) or not raw_samples:
+                if not isinstance(raw_samples, list):
                     return (
                         HTTPStatus.BAD_REQUEST.value,
-                        {"error": "samples must be a non-empty list"},
+                        {"error": "samples must be a list (an empty list denotes an empty-tray retransmit)"},
                     )
                 samples = [parse_sample_dict(item) for item in raw_samples]
                 expected_epoch = (
@@ -97,6 +129,21 @@ class DegasApiRouter:
                     expected_epoch=expected_epoch,
                     cutoff_ts_ms=cutoff_ts_ms,
                     formulation_rev=form_rev,
+                    merge_policy=(
+                        str(payload["merge_policy"])
+                        if payload.get("merge_policy") is not None
+                        else None
+                    ),
+                    viscosity_gap_abs_mpas=(
+                        payload["viscosity_gap_abs_mpas"]
+                        if payload.get("viscosity_gap_abs_mpas") is not None
+                        else None
+                    ),
+                    viscosity_gap_rel=(
+                        payload["viscosity_gap_rel"]
+                        if payload.get("viscosity_gap_rel") is not None
+                        else None
+                    ),
                 )
                 return (HTTPStatus.OK.value, result)
 
